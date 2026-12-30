@@ -4,878 +4,231 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport"
-          content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+          content="width=device-width, initial-scale=1.0">
     <title>Domino | 多米诺</title>
 
     <link rel="icon"
           href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐱</text></svg>">
 
-    <!-- Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
-          rel="stylesheet">
-
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"
-            onerror="console.warn('Lucide Icons failed to load. Icons may not display.');"></script>
-
-
-
     <style>
-        /* === Core Styles === */
         :root {
-            --bg-color: #eef2f5;
-            /* 保持通透感 */
-            --card-bg: rgba(255, 255, 255, 0.65);
-            --text-main: #0f172a;
-            --text-sub: #334155;
-            --text-light: #64748b;
-            --text-muted: #475569;
-            --accent: #0ea5e9;
-
-            /* New Colors */
-            --color-studio: #f59e0b;
-            /* Amber for Studio */
-            --color-trpg: #8b5cf6;
-            /* Violet for TRPG */
-
-            /* Animation Easing */
-            --ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            --ease-smooth: cubic-bezier(0.19, 1, 0.22, 1);
+            --paper: #faf8f3;
+            --ink: #242722;
+            --muted: #565e58;
+            --link: #235f54;
+            --focus: #9a3f27;
+            --rule: #d9d9ce;
+            --serif: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
         }
 
-        @keyframes cursor-blink {
-
-            0%,
-            100% {
-                opacity: 1;
-            }
-
-            50% {
-                opacity: 0;
-            }
-        }
-
+        * { box-sizing: border-box; }
 
         body {
             margin: 0;
+            padding: clamp(24px, 5vw, 80px) clamp(16px, 4vw, 48px);
+            background: var(--paper);
+            color: var(--ink);
+            font: 1rem/1.7 system-ui, sans-serif;
+            overflow-wrap: anywhere;
+        }
+
+        main {
+            display: grid;
+            gap: 36px;
+            max-width: 640px;
+            margin-inline: auto;
+            align-items: start;
+        }
+
+        main > * { min-width: 0; }
+
+        @media (min-width: 960px) {
+            main {
+                max-width: 1056px;
+                grid-template-columns: 320px minmax(0, 1fr);
+                gap: 56px;
+            }
+        }
+
+        h1, h2, h3, p, ul, ol { margin: 0; }
+
+        ul, ol {
+            list-style: none;
             padding: 0;
-            background-color: var(--bg-color);
-            background-image: url('https://bing.img.run/1920x1080.php');
-            background-size: cover;
-            background-position: center;
-            background-attachment: fixed;
-            font-family: 'Cairo', sans-serif;
-            color: var(--text-main);
-            min-height: 100vh;
-            display: flex;
+        }
+
+        h1, h2 {
+            font-family: var(--serif);
+            line-height: 1.25;
+        }
+
+        h1 { font-size: clamp(2.125rem, 1.875rem + 1vw, 2.625rem); }
+        h2 { font-size: 1.625rem; }
+
+        h1 span {
+            font: 400 1rem system-ui, sans-serif;
+            color: var(--muted);
+        }
+
+        a {
+            color: var(--link);
+            text-underline-offset: 0.2em;
+        }
+
+        a:hover, a:focus-visible { color: var(--focus); }
+
+        a:focus-visible {
+            outline: 3px solid var(--focus);
+            outline-offset: 3px;
+        }
+
+        .studio, nav a, .section-heading a {
+            display: inline-flex;
             align-items: center;
-            justify-content: center;
-            overflow-x: hidden;
-            cursor: none;
-            -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
+            gap: 0.3em;
+            min-width: 44px;
+            min-height: 44px;
         }
 
-        /* 全局噪点纹理 */
-        .bg-noise {
+        .cover {
             position: relative;
-        }
-
-        .bg-noise::before {
-            content: "";
-            position: absolute;
-            inset: 0;
-            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.04'/%3E%3C/svg%3E");
-            opacity: 0.6;
-            pointer-events: none;
-            z-index: 0;
-            border-radius: inherit;
-        }
-
-        /* iPadOS Cursor - small dot that triggers element highlighting */
-        #cursor-dot {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 20px;
-            height: 20px;
-            background: rgba(100, 100, 110, 0.4);
-            border-radius: 50%;
-            transform: translate(-50%, -50%);
-            pointer-events: none;
-            z-index: 9999;
-            transition:
-                width 0.15s cubic-bezier(0.2, 0, 0, 1),
-                height 0.15s cubic-bezier(0.2, 0, 0, 1),
-                background 0.1s ease-out,
-                opacity 0.1s ease-out;
-            opacity: 0;
-            mix-blend-mode: multiply;
-        }
-
-        #cursor-dot.visible {
-            opacity: 1;
-        }
-
-        /* Cursor shrinks and fades when hovering interactive elements */
-        #cursor-dot.hover {
-            width: 8px;
-            height: 8px;
-            background: rgba(100, 100, 110, 0.3);
-        }
-
-        #cursor-dot.clicking {
-            transform: translate(-50%, -50%) scale(0.6);
-        }
-
-        @media (max-width: 768px),
-        (hover: none) {
-            body {
-                cursor: auto;
-            }
-
-            #cursor-dot {
-                display: none !important;
-            }
-        }
-
-        .card-container {
             width: 100%;
-            max-width: 960px;
-            margin: 20px;
-            perspective: 1000px;
-        }
-
-        .card {
-            background: rgba(255, 255, 255, 0.7);
-            backdrop-filter: blur(40px) saturate(200%);
-            -webkit-backdrop-filter: blur(40px) saturate(200%);
-            border-radius: 24px;
-            box-shadow:
-                0 25px 50px -12px rgba(0, 0, 0, 0.25),
-                0 0 0 1px rgba(255, 255, 255, 0.5),
-                inset 0 1px 0 rgba(255, 255, 255, 0.6);
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            display: flex;
-            flex-direction: row;
-            align-items: stretch;
-            overflow: hidden;
-            transition: transform 0.4s var(--ease-smooth), box-shadow 0.4s var(--ease-smooth);
-            transform-style: preserve-3d;
-            /* [FIX] 强制固定高度 */
-            height: 580px;
-        }
-
-        /* 移动端取消固定高度 */
-        @media (max-width: 768px) {
-            .card {
-                flex-direction: column;
-                height: auto;
-                max-height: none;
-            }
-        }
-
-        .col-left {
-            flex: 0 0 40%;
-            position: relative;
-            border-right: 1px solid rgba(255, 255, 255, 0.2);
-            display: flex;
-            flex-direction: column;
-            /* 确保左侧也是撑满的 */
-            height: 100%;
-        }
-
-        @media (max-width: 768px) {
-            .col-left {
-                border-right: none;
-                border-bottom: 1px solid rgba(255, 255, 255, 0.2);
-                flex: auto;
-                height: auto;
-            }
-        }
-
-        .col-right {
-            flex: 1;
-            padding: 30px;
-            display: flex;
-            flex-direction: column;
-            background: rgba(255, 255, 255, 0.1);
-            /* 右侧高度撑满，内容溢出滚动 */
-            height: 100%;
-            min-height: 0;
-        }
-
-        @media (max-width: 768px) {
-            .col-right {
-                height: auto;
-                min-height: auto;
-            }
-        }
-
-        .header-image {
-            height: 240px;
-            position: relative;
-            background-color: var(--text-sub);
-            overflow: hidden;
-            flex-shrink: 0;
-        }
-
-
-        .header-bg {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            transition: transform 0.8s var(--ease-smooth);
-        }
-
-        .card:hover .header-bg {
-            transform: scale(1.05);
-        }
-
-        /* Clock */
-        .clock-container {
-            position: absolute;
-            inset: 0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
-            pointer-events: none;
-            z-index: 10;
-        }
-
-        .clock-time {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 4.5rem;
-            font-weight: 700;
-            line-height: 1;
-            letter-spacing: -0.05em;
-            display: flex;
-            align-items: center;
-        }
-
-        .blink-colon {
-            animation: pulse-glow 2s ease-in-out infinite;
-            opacity: 0.8;
-            padding: 0 5px;
-            display: inline-block;
-        }
-
-        @keyframes pulse-glow {
-
-            0%,
-            100% {
-                opacity: 1;
-                text-shadow: 0 0 15px rgba(255, 255, 255, 0.8);
-                transform: scale(1);
-            }
-
-            50% {
-                opacity: 0.4;
-                text-shadow: 0 0 0 rgba(255, 255, 255, 0);
-                transform: scale(0.9);
-            }
-        }
-
-        .clock-label {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.8rem;
-            text-transform: uppercase;
-            letter-spacing: 0.2em;
-            opacity: 0.9;
-            margin-bottom: 8px;
-            background: rgba(0, 0, 0, 0.4);
-            padding: 4px 10px;
-            border-radius: 6px;
-            backdrop-filter: blur(4px);
-        }
-
-        .avatar-wrapper {
-            position: absolute;
-            top: 180px;
-            left: 40px;
-            z-index: 20;
-        }
-
-        @media (max-width: 768px) {
-            .avatar-wrapper {
-                left: 50%;
-                transform: translateX(-50%);
-            }
+            aspect-ratio: 5 / 2;
+            max-height: 160px;
+            background: var(--rule);
         }
 
         .avatar {
-            width: 120px;
-            height: 120px;
+            position: relative;
+            display: grid;
+            place-items: center;
+            width: 76px;
+            height: 76px;
+            margin: -30px 0 12px 12px;
+            border: 4px solid var(--paper);
             border-radius: 50%;
-            border: 4px solid white;
-            background-color: #cbd5e1;
-            object-fit: cover;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
-            transition: transform 0.5s var(--ease-spring);
+            background: var(--link);
+            color: var(--paper);
+            font: bold 32px/1 var(--serif);
         }
 
-        .avatar:hover {
-            transform: scale(1.05) rotate(5deg);
-        }
-
-        .profile-info {
-            padding: 70px 30px 30px 30px;
-            flex-grow: 1;
-            display: flex;
-            flex-direction: column;
-        }
-
-        @media (max-width: 768px) {
-            .profile-info {
-                text-align: center;
-                padding-top: 70px;
-            }
-        }
-
-        .name {
-            font-size: 1.8rem;
-            font-weight: 700;
-            margin: 0;
-            color: var(--text-main);
-            letter-spacing: -0.02em;
-        }
-
-        /* Link Hover Effect */
-        .link-hover {
-            color: var(--accent);
-            text-decoration: none;
-            position: relative;
-            z-index: 2;
-            /* Above cursor (z-index: 1) */
-            transition: color 0.3s var(--ease-smooth), transform 0.3s var(--ease-spring);
-            display: inline-block;
-        }
-
-        .link-hover::after {
-            content: '';
+        img {
             position: absolute;
+            inset: 0;
             width: 100%;
-            height: 2px;
-            bottom: -2px;
-            left: 0;
-            background-color: var(--accent);
-            transform: scaleX(0);
-            transform-origin: bottom right;
-            transition: transform 0.4s var(--ease-smooth);
-            box-shadow: 0 0 8px var(--accent);
+            height: 100%;
+            object-fit: cover;
+            border-radius: inherit;
         }
 
-        .link-hover:hover {
-            color: #38bdf8;
-            text-shadow: 0 0 12px rgba(56, 189, 248, 0.6);
-            transform: translateY(-1px);
-        }
-
-        .link-hover:hover::after {
-            transform: scaleX(1);
-            transform-origin: bottom left;
-        }
-
-        .handle {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.9rem;
-            margin-bottom: 15px;
-            font-weight: 600;
-        }
-
-        /* Force studio link to fit text width only */
-        .link-studio {
-            display: inline !important;
-            width: auto !important;
-        }
-
-        /* Hide underline for inline studio link - prevents width mismatch */
-        .link-studio::after {
-            content: none;
-        }
-
-        .bio {
-            font-size: 0.95rem;
-            line-height: 1.7;
-            color: var(--text-sub);
-            margin-bottom: 20px;
-            font-weight: 500;
-        }
-
-        .tags {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            margin-bottom: 25px;
-        }
-
-        @media (max-width: 768px) {
-            .tags {
-                justify-content: center;
-            }
-        }
-
-        .tag {
-            font-size: 0.75rem;
-            padding: 4px 10px;
-            background: rgba(255, 255, 255, 0.5);
-            /* 稍微透一点 */
-            border: 1px solid rgba(0, 0, 0, 0.1);
-            border-radius: 6px;
-            color: #1e293b;
-            font-weight: 700;
-        }
-
-        /* Custom Link Colors */
-        .link-studio {
-            color: var(--text-main);
-            /* Default text color */
-        }
-
-        .link-studio:hover {
-            color: var(--color-studio);
-        }
-
-        .link-studio::after {
-            background-color: var(--color-studio);
-            box-shadow: 0 0 10px var(--color-studio);
-        }
-
-        .link-trpg {
-            color: var(--text-main);
-        }
-
-        .link-trpg:hover {
-            color: var(--color-trpg);
-        }
-
-        .link-trpg::after {
-            background-color: var(--color-trpg);
-            box-shadow: 0 0 10px var(--color-trpg);
-        }
-
-        .socials {
-            display: flex;
-            gap: 12px;
-            /* Reduced gap slightly */
-            align-items: center;
-            margin-top: auto;
-        }
-
-        @media (max-width: 768px) {
-            .socials {
-                justify-content: center;
-                margin-top: 20px;
-            }
-        }
-
-        .social-link {
-            color: #475569;
-            transition: all 0.4s var(--ease-smooth);
-            display: flex;
-            align-items: center;
-            padding: 8px 12px;
-            border-radius: 50px;
-            background: rgba(255, 255, 255, 0.0);
-            text-decoration: none;
-            overflow: hidden;
-            position: relative;
-        }
-
-        .social-link:hover {
-            color: var(--text-main);
-            background: rgba(255, 255, 255, 0.6);
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-        }
-
-        .social-text {
-            max-width: 0;
-            opacity: 0;
-            margin-left: 0;
-            white-space: nowrap;
-            transition: all 0.4s var(--ease-smooth);
-            font-size: 0.85rem;
-            font-weight: 600;
-        }
-
-        .social-link:hover .social-text {
-            max-width: 100px;
-            opacity: 1;
-            margin-left: 8px;
-        }
-
-        .section-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-end;
-            margin-bottom: 20px;
-            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
-            padding-bottom: 10px;
-            flex-shrink: 0;
-        }
-
-        .section-title {
-            font-size: 1.2rem;
-            font-weight: 600;
-            margin: 0;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            color: var(--text-main);
-        }
-
-        .blog-list {
-            flex: 1;
-            overflow-y: auto;
-            padding-right: 5px;
-            min-height: 0;
-            scrollbar-width: none;
-            -ms-overflow-style: none;
-        }
-
-        .blog-list::-webkit-scrollbar {
-            display: none;
-        }
-
-        .blog-item {
+        /* With scripting off, keep a failed image's icon and alt text off the fallback. */
+        img::before {
+            content: "";
             display: block;
-            padding: 12px;
-            margin-bottom: 8px;
-            background: rgba(255, 255, 255, 0.4);
-            border-radius: 8px;
-            text-decoration: none;
-            color: inherit;
-            border: 1px solid transparent;
-            transition: all 0.3s var(--ease-smooth);
+            height: 100%;
         }
 
-        .blog-item:hover {
-            background: rgba(255, 255, 255, 0.8);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-            transform: scale(1.01);
+        @media (prefers-reduced-motion: reduce) {
+            .avatar img { display: none; }
         }
 
-        .post-meta {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.75rem;
-            color: var(--text-light);
+        p[lang="fr"] {
+            margin-top: 12px;
+            font: italic 1.0625rem/1.6 Georgia, serif;
+        }
+
+        .interests, nav, .section-heading {
             display: flex;
-            justify-content: space-between;
-            margin-bottom: 4px;
-            font-weight: 600;
-        }
-
-
-        .post-title {
-            font-size: 0.95rem;
-            font-weight: 700;
-            margin: 0;
-            color: var(--text-main);
-        }
-
-        .post-snippet {
-            font-size: 0.85rem;
-            color: var(--text-sub);
-            max-height: 0;
-            opacity: 0;
-            overflow: hidden;
-            transition: all 0.4s var(--ease-smooth);
-            line-height: 1.5;
-        }
-
-        .blog-item:hover .post-snippet {
-            max-height: 80px;
-            opacity: 1;
-            margin-top: 8px;
-            padding-top: 8px;
-            border-top: 1px solid rgba(0, 0, 0, 0.05);
-        }
-
-        .card-footer {
-            margin-top: auto;
-            padding-top: 15px;
-            text-align: right;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.8rem;
-            flex-shrink: 0;
-        }
-
-        .footer-link {
-            color: var(--text-sub);
-            text-decoration: none;
-            display: inline-flex;
             align-items: center;
-            gap: 5px;
-            font-weight: 600;
+            flex-wrap: wrap;
+            gap: 0 16px;
         }
 
-        .footer-link:hover {
-            color: var(--accent);
+        .interests, nav { margin-top: 12px; }
+
+        .section-heading {
+            justify-content: space-between;
+            padding-bottom: 8px;
+            border-bottom: 2px solid var(--ink);
         }
 
-        /* Universal interactive element hover - like social icons */
-        .interactive {
-            transition:
-                background 0.25s cubic-bezier(0.4, 0, 0.2, 1),
-                transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
-                box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        #feed-status:not(:empty) {
+            margin-top: 20px;
+            color: var(--muted);
         }
 
-        .interactive:hover {
-            cursor: none;
+        #blog-list li + li { border-top: 1px solid var(--rule); }
+
+        #blog-list a {
+            display: block;
+            padding-block: 20px;
+            text-decoration: none;
         }
 
-        /* Block elements get white bg highlight - tags, blog items */
-        .tag:hover,
-        .blog-item:hover {
-            background: rgba(255, 255, 255, 0.6);
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        #blog-list a:is(:hover, :focus-visible) h3 { text-decoration: underline; }
+
+        h3 {
+            font-size: 1.25rem;
+            line-height: 1.45;
         }
 
-        /* Inline links - no bg effect, just use their own hover styles */
-        .link-hover.interactive:hover,
-        .link-studio:hover {
-            background: transparent;
-            transform: none;
-            box-shadow: none;
+        time, #blog-list p {
+            color: var(--muted);
+            font-size: 0.875rem;
+            line-height: 1.6;
         }
+
+        time {
+            display: block;
+            margin-bottom: 4px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        #blog-list p { margin-top: 6px; }
     </style>
 </head>
 
 <body>
-
-    <div id="cursor-dot"></div>
-
-    <div class="card-container">
-        <div class="card bg-noise"
-             id="card-el"> <!-- Added bg-noise here -->
-            <!-- Left -->
-            <div class="col-left">
-                <div class="header-image interactive">
-                    <img src="https://b2.domeenoh.eu.org/9b7b1bdd516d919efaedc537fb3a43a9.jpg"
-                         alt="Cover"
-                         class="header-bg"
-                         loading="lazy"
-                         onerror="this.style.display='none'">
-                    <div class="clock-container">
-                        <span class="clock-label"
-                              id="location-label">UNKNOWN / SYSTEM</span>
-                        <div class="clock-time">
-                            <span id="h">00</span><span class="blink-colon">:</span><span id="m">00</span>
-                        </div>
-                    </div>
-                </div>
-                <div class="avatar-wrapper interactive">
-                    <img src="https://b2.domeenoh.eu.org/94ffa647b94bba139974159172af23f7.gif"
-                         alt="Domino"
-                         class="avatar"
-                         loading="lazy"
-                         onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 fill=%22%23ccc%22/><text x=%2250%22 y=%2250%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 font-size=%2240%22>🐱</text></svg>'">
-                </div>
-                <div class="profile-info">
-                    <h1 class="name">多米诺 <span
-                              style="font-weight:400; font-size:0.8em; color:var(--text-light);">Domino</span>
-                    </h1>
-                    <a href="https://www.weibazhen.com/"
-                       target="_blank"
-                       class="handle link-hover link-studio interactive">@尾巴帧工作室</a>
-                    <p class="bio">
-                        Vlogger・<a href="https://dicer.club/"
-                           target="_blank"
-                           class="link-hover link-trpg interactive">TRPG 云玩家</a>・铲屎官<br>
-                        <span
-                              style="font-family:'JetBrains Mono'; font-size:0.9em; opacity:0.8; color:var(--text-muted);">"Après
-                            moi, le déluge"</span>
-                    </p>
-                    <div class="tags">
-                        <span class="tag interactive">📸 摄像</span>
-                        <span class="tag interactive">🐱 猫奴</span>
-                        <span class="tag interactive">🎲 COC</span>
-                    </div>
-                    <div class="socials">
-                        <a href="https://blog.dominoh.com"
-                           class="social-link interactive"
-                           aria-label="Blog"><i data-lucide="box"
-                               width="20"></i><span class="social-text">Blog</span></a>
-                        <a href="https://space.bilibili.com/3596837"
-                           class="social-link interactive"
-                           aria-label="Bilibili"><i data-lucide="tv"
-                               width="20"></i><span class="social-text">Bilibili</span></a>
-                        <a href="https://github.com/DomeenoH"
-                           class="social-link interactive"
-                           aria-label="GitHub"><i data-lucide="github"
-                               width="20"></i><span class="social-text">GitHub</span></a>
-                        <a href="https://bluh.dominoh.com"
-                           class="social-link interactive"
-                           aria-label="Story"><i data-lucide="pen-tool"
-                               width="20"></i><span class="social-text">Story</span></a>
-                    </div>
-                </div>
+    <main>
+        <header>
+            <div class="cover">
+                <img src="https://b2.domeenoh.eu.org/9b7b1bdd516d919efaedc537fb3a43a9.jpg"
+                     alt="" onerror="this.hidden = true">
+            </div>
+            <div class="avatar">
+                <span aria-hidden="true">多</span>
+                <img src="https://b2.domeenoh.eu.org/94ffa647b94bba139974159172af23f7.gif"
+                     alt="Domino" onerror="this.hidden = true">
             </div>
 
-            <!-- Right -->
-            <div class="col-right">
-                <div class="section-header">
-                    <div>
-                        <div
-                             style="font-size:0.7rem; font-family:'JetBrains Mono'; color:var(--text-light); letter-spacing:2px; text-transform:uppercase; font-weight:700;">
-                            Data Stream</div>
-                        <h3 class="section-title interactive"><i data-lucide="radio"
-                               style="color:var(--accent)"></i> 最近更新</h3>
-                    </div>
-                    <div style="display:flex; gap:5px;">
-                        <div style="width:8px; height:8px; background:#cbd5e1; border-radius:50%;"></div>
-                        <div
-                             style="width:8px; height:8px; background:#4ade80; border-radius:50%; box-shadow:0 0 8px #4ade80;">
-                        </div>
-                    </div>
-                </div>
-                <div id="blog-list"
-                     class="blog-list">
-                    <div style="opacity:0.5; text-align:center; padding:20px; color:var(--text-light);">Loading
-                        Frequency...</div>
-                </div>
-                <div class="card-footer">
-                    <a href="https://blog.dominoh.com"
-                       class="footer-link interactive">ARCHIVE_ACCESS <i data-lucide="arrow-right"
-                           size="14"></i></a>
-                </div>
+            <h1>多米诺 <span lang="en">Domino</span></h1>
+            <a class="studio" href="https://www.weibazhen.com/" target="_blank" rel="noopener">@尾巴帧工作室</a>
+            <p>Vlogger・<a href="https://dicer.club/" target="_blank" rel="noopener">TRPG 云玩家</a>・铲屎官</p>
+            <p lang="fr">"Après moi, le déluge"</p>
+            <ul class="interests">
+                <li>📸 摄像</li>
+                <li>🐱 猫奴</li>
+                <li>🎲 COC</li>
+            </ul>
+            <nav aria-label="个人链接">
+                <a href="https://blog.dominoh.com">Blog</a>
+                <a href="https://space.bilibili.com/3596837">Bilibili</a>
+                <a href="https://github.com/DomeenoH">GitHub</a>
+                <a href="https://bluh.dominoh.com">Story</a>
+            </nav>
+        </header>
+
+        <section aria-labelledby="updates">
+            <div class="section-heading">
+                <h2 id="updates">最近更新</h2>
+                <a href="https://blog.dominoh.com">博客首页 <span aria-hidden="true">→</span></a>
             </div>
-        </div>
-    </div>
+            <p id="feed-status" role="status"></p>
+            <ol id="blog-list"></ol>
+        </section>
+    </main>
 
     <script>
-        // Initialize icons with fallback
-        if (typeof lucide !== 'undefined') {
-            lucide.createIcons();
-        }
-
-        // Clock
-        function updateClock() {
-            const now = new Date();
-            const h = String(now.getHours()).padStart(2, '0');
-            const m = String(now.getMinutes()).padStart(2, '0');
-            document.getElementById('h').innerText = h;
-            document.getElementById('m').innerText = m;
-        }
-        setInterval(updateClock, 1000);
-        updateClock();
-
-        // IP Geolocation (On-demand with user consent)
-        async function requestLocation() {
-            if (!confirm('允许获取您的粗略位置以校准时区吗？')) return;
-
-            const label = document.getElementById('location-label');
-            label.innerText = 'LOCATING...';
-
-            try {
-                const res = await fetch('https://get.geojs.io/v1/ip/geo.json');
-                const data = await res.json();
-                if (data.city && data.country_code) {
-                    label.innerText = `${data.city.toUpperCase()}, ${data.country_code}`;
-                } else {
-                    throw new Error('No city data');
-                }
-            } catch (err) {
-                try {
-                    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-                    if (timeZone) {
-                        const city = timeZone.split('/')[1].toUpperCase().replace('_', ' ');
-                        const region = timeZone.includes('Shanghai') ? 'CN' : 'EARTH';
-                        label.innerText = `${city}, ${region}`;
-                    }
-                } catch (e) {
-                    label.innerText = 'SYSTEM, ONLINE';
-                }
-            }
-        }
-
-        // Add event listener to clock area
-        document.querySelector('.header-image').style.cursor = 'pointer';
-        document.querySelector('.header-image').addEventListener('click', requestLocation);
-
-        // Tilt Effect - uses inline touch detection
-        const isTouchDevice = () => 'ontouchstart' in window || navigator.maxTouchPoints > 0 || window.matchMedia('(hover: none)').matches;
-        const card = document.getElementById('card-el');
-        if (!isTouchDevice() && window.matchMedia("(min-width: 1024px)").matches) {
-            document.addEventListener('mousemove', (e) => {
-                const x = (e.clientX - window.innerWidth / 2) / 60;
-                const y = (window.innerHeight / 2 - e.clientY) / 60;
-                card.style.transform = `rotateY(${x}deg) rotateX(${y}deg)`;
-            });
-
-            document.addEventListener('mouseleave', () => {
-                card.style.transform = 'rotateY(0deg) rotateX(0deg)';
-            });
-        }
-
-        // iPadOS Cursor Manager - simple follower, elements highlight themselves
-        const CursorManager = {
-            cursor: document.getElementById('cursor-dot'),
-            pos: { x: -100, y: -100 },
-            target: { x: -100, y: -100 },
-            lerp: 0.35,
-            visible: false,
-
-            isTouchDevice() {
-                return 'ontouchstart' in window || navigator.maxTouchPoints > 0 || window.matchMedia('(hover: none)').matches;
-            },
-
-            init() {
-                if (this.isTouchDevice()) return;
-
-                document.addEventListener('mousemove', (e) => {
-                    this.target.x = e.clientX;
-                    this.target.y = e.clientY;
-
-                    if (!this.visible) {
-                        this.visible = true;
-                        this.cursor.classList.add('visible');
-                    }
-
-                    const isInteractive = e.target.closest('.interactive, a, button, .blog-item, .tag, .social-link');
-                    this.cursor.classList.toggle('hover', !!isInteractive);
-                });
-
-                document.addEventListener('mousedown', () => this.cursor.classList.add('clicking'));
-                document.addEventListener('mouseup', () => this.cursor.classList.remove('clicking'));
-                document.addEventListener('mouseleave', () => {
-                    this.visible = false;
-                    this.cursor.classList.remove('visible', 'hover');
-                });
-                document.addEventListener('mouseenter', () => {
-                    this.visible = true;
-                    this.cursor.classList.add('visible');
-                });
-
-                this.animate();
-            },
-
-            animate() {
-                this.pos.x += (this.target.x - this.pos.x) * this.lerp;
-                this.pos.y += (this.target.y - this.pos.y) * this.lerp;
-                this.cursor.style.left = this.pos.x + 'px';
-                this.cursor.style.top = this.pos.y + 'px';
-                requestAnimationFrame(() => this.animate());
-            }
-        };
-
-        CursorManager.init();
-
-        let cachedBlogData = [];
-
-        const MOCK_DATA = [
-            { title: "Project: TailFrame Studio New Era", date: "2025/05/20", desc: "Launching our new visual identity. 尾巴帧工作室新篇章开启。" },
-            { title: "TRPG Log: The Silent House", date: "2025/05/18", desc: "An unexpected crit failure led to total chaos. 昨晚的跑团记录。" },
-            { title: "Gear: Sony A7S III Review", date: "2025/05/10", desc: "Is it still the king of low light in 2025? 微光之王评测。" },
-            { title: "Vlog: Rainy Tokyo Nights", date: "2025/05/01", desc: "Walking through Shinjuku with a 35mm lens. 东京雨夜漫步。" }
-        ];
-
         async function fetchWithTimeout(url, options = {}, timeout = 5000) {
             const controller = new AbortController();
             const id = setTimeout(() => controller.abort(), timeout);
@@ -888,21 +241,10 @@
         }
 
         async function fetchBlog() {
-            const container = document.getElementById('blog-list');
+            const container = /** @type {HTMLOListElement} */ (document.getElementById('blog-list'));
+            const status = document.getElementById('feed-status');
+            status.textContent = '正在读取文章…';
             const feedUrl = 'https://blog.dominoh.com/atom.xml';
-
-            const loadOffline = (isTimeout = false) => {
-                const msg = isTimeout ? "Signal Lost / 信号丢失" : "Offline / 离线模式";
-                container.innerHTML = '<div style="font-size:0.7rem; color:var(--text-light); margin-bottom:10px; text-align:center; opacity:0.6;">OFFLINE MODE / 离线预览</div>';
-                cachedBlogData = MOCK_DATA.map(m => ({ ...m, isMock: true }));
-                renderList(cachedBlogData.map(m => ({
-                    title: m.title,
-                    pubDate: m.date,
-                    description: m.desc,
-                    link: '#',
-                    isMock: true
-                })), container);
-            };
 
             try {
                 // Strategy 1: Try rss2json (Primary Proxy)
@@ -911,7 +253,7 @@
                 if (res.ok) {
                     const data = await res.json();
                     if (data.status === 'ok') {
-                        cachedBlogData = data.items;
+                        status.textContent = '';
                         renderList(data.items, container);
                         return; // Success
                     }
@@ -928,35 +270,57 @@
                     if (cfRes.ok) {
                         const cfData = await cfRes.json();
                         if (cfData.status === 'ok') {
-                            cachedBlogData = cfData.items;
+                            status.textContent = '';
                             renderList(cfData.items, container);
                             return; // Success
                         }
                     }
                     throw new Error("Cloudflare Workers proxy failed");
-                } catch (cfError) {
-                    loadOffline(cfError.name === 'AbortError' || e.name === 'AbortError');
+                } catch {
+                    status.textContent = '暂时无法读取文章';
                 }
             }
         }
 
+        /**
+         * @param {{title: string, link: string, pubDate?: string, description?: string, content?: string}[]} items
+         * @param {HTMLOListElement} container
+         */
         function renderList(items, container) {
-            if (!items || items.length === 0) return;
-            container.innerHTML = '';
-            items.slice(0, 10).forEach((post, idx) => {
-                const date = new Date(post.pubDate);
-                const fmtDate = isNaN(date.getTime()) ? post.pubDate : date.toISOString().split('T')[0].replace(/-/g, '/');
-                const tmp = document.createElement('div'); tmp.innerHTML = post.description || post.content || "";
-                const snippet = (tmp.textContent || tmp.innerText || "").slice(0, 60) + "...";
+            container.replaceChildren();
+            for (const post of items.slice(0, 10)) {
+                const item = document.createElement('li');
                 const link = document.createElement('a');
-                link.href = post.link; link.target = "_blank"; link.className = "blog-item interactive";
-                const mockTag = post.isMock ? `<span style="font-size:0.65rem; background:rgba(100,100,110,0.1); padding:2px 4px; border-radius:3px; margin-right:5px;">ARCHIVE</span>` : "";
-                link.innerHTML = `<div class="post-meta"><span>LOG_${String(idx + 1).padStart(2, '0')}</span><span>${mockTag}${fmtDate}</span></div><div class="post-title">${post.title}</div><div class="post-snippet">${snippet}</div>`;
-                container.appendChild(link);
-            });
+                link.href = post.link;
+                link.target = '_blank';
+                link.rel = 'noopener';
+
+                const date = new Date(post.pubDate || '');
+                if (!Number.isNaN(date.getTime())) {
+                    const time = document.createElement('time');
+                    time.dateTime = date.toISOString().slice(0, 10);
+                    time.textContent = time.dateTime.replace(/-/g, '/');
+                    link.append(time);
+                }
+
+                const title = document.createElement('h3');
+                title.textContent = post.title;
+                link.append(title);
+
+                const source = document.createElement('template');
+                source.innerHTML = post.description || post.content || '';
+                const summary = source.content.textContent.trim();
+                if (summary) {
+                    const snippet = document.createElement('p');
+                    snippet.textContent = summary.length > 60 ? summary.slice(0, 60) + '…' : summary;
+                    link.append(snippet);
+                }
+                item.append(link);
+                container.append(item);
+            }
         }
 
-        window.addEventListener('load', () => fetchBlog());
+        window.addEventListener('load', fetchBlog);
     </script>
 </body>
 
