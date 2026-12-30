@@ -22,10 +22,9 @@ async page => {
       await p.goto(home)
       if (await p.getByRole('link').count() !== 7) throw Error('Expected seven static links')
       if (!avatar && !await p.getByText('多', { exact: true }).isVisible()) throw Error('Missing avatar initial')
-      if (avatar && reducedMotion === 'no-preference' && !await p.getByRole('img', { name: 'Domino', exact: true }).isVisible()) {
-        throw Error('Missing avatar name')
-      }
-      return await p.screenshot({ clip: { x: 0, y: 0, width: 320, height: 190 } })
+      const box = await p.getByRole('img', { name: 'Domino', exact: true }).boundingBox()
+      if (!box) throw Error('Avatar not visible')
+      return await p.screenshot({ clip: { x: 0, y: 0, width: 320, height: Math.ceil(box.y + box.height) } })
     } finally {
       await context.close()
     }

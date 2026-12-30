@@ -26,16 +26,16 @@
 
         body {
             margin: 0;
-            padding: clamp(24px, 5vw, 80px) clamp(16px, 4vw, 48px);
+            padding: clamp(16px, 4vw, 56px) clamp(16px, 4vw, 48px);
             background: var(--paper);
             color: var(--ink);
-            font: 1rem/1.7 system-ui, sans-serif;
+            font: 1rem/1.625 system-ui, sans-serif;
             overflow-wrap: anywhere;
         }
 
         main {
             display: grid;
-            gap: 36px;
+            gap: 24px;
             max-width: 640px;
             margin-inline: auto;
             align-items: start;
@@ -51,20 +51,21 @@
             }
         }
 
-        h1, h2, h3, p, ul, ol { margin: 0; }
+        h1, h2, h3, p, ol { margin: 0; }
 
-        ul, ol {
+        ol {
             list-style: none;
             padding: 0;
         }
 
         h1, h2 {
             font-family: var(--serif);
+            font-weight: 700;
             line-height: 1.25;
         }
 
-        h1 { font-size: clamp(2.125rem, 1.875rem + 1vw, 2.625rem); }
-        h2 { font-size: 1.625rem; }
+        h1 { font-size: clamp(2rem, 1.75rem + 1vw, 2.25rem); }
+        h2 { font-size: 1.5rem; }
 
         h1 span {
             font: 400 1rem system-ui, sans-serif;
@@ -73,6 +74,7 @@
 
         a {
             color: var(--link);
+            text-decoration-thickness: 1px;
             text-underline-offset: 0.2em;
         }
 
@@ -86,7 +88,6 @@
         .studio, nav a, .section-heading a {
             display: inline-flex;
             align-items: center;
-            gap: 0.3em;
             min-width: 44px;
             min-height: 44px;
         }
@@ -98,14 +99,24 @@
             background: var(--rule) url("https://b2.domeenoh.eu.org/9b7b1bdd516d919efaedc537fb3a43a9.jpg") center / cover no-repeat;
         }
 
+        .identity, nav, .section-heading, .feed-feedback {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            column-gap: 16px;
+        }
+
+        .identity {
+            row-gap: 12px;
+            margin-block: 16px 8px;
+        }
+
         .avatar {
             position: relative;
             display: grid;
             place-items: center;
-            width: 76px;
-            height: 76px;
-            margin: -30px 0 12px 12px;
-            border: 4px solid var(--paper);
+            width: 80px;
+            height: 80px;
             border-radius: 50%;
             background: var(--link);
             color: var(--paper);
@@ -124,17 +135,14 @@
 
         p[lang="fr"] {
             margin-top: 12px;
+            color: var(--muted);
             font: italic 1.0625rem/1.6 Georgia, serif;
         }
 
-        .interests, nav, .section-heading, .feed-feedback {
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 0 16px;
+        nav {
+            margin-top: 12px;
+            column-gap: 20px;
         }
-
-        .interests, nav { margin-top: 12px; }
 
         .section-heading {
             justify-content: space-between;
@@ -166,17 +174,21 @@
             cursor: pointer;
         }
 
+        nav, h3, button { font-weight: 600; }
+
         button[aria-disabled="true"] {
             color: var(--muted);
             cursor: progress;
         }
 
+        #blog-list { container-type: inline-size; }
         #blog-list:empty:not([aria-busy]) { display: none; }
         #blog-list li + li { border-top: 1px solid var(--rule); }
 
         #blog-list a {
-            display: block;
-            padding-block: 20px;
+            display: grid;
+            row-gap: 4px;
+            padding-block: 16px;
             text-decoration: none;
         }
 
@@ -184,22 +196,34 @@
 
         h3 {
             font-size: 1.25rem;
-            line-height: 1.45;
+            line-height: 1.4;
+            text-wrap: balance;
         }
 
         time, #blog-list p {
             color: var(--muted);
-            font-size: 0.875rem;
             line-height: 1.6;
         }
 
+        #blog-list p { font-size: 0.9375rem; }
+
         time {
-            display: block;
-            margin-bottom: 4px;
+            font-size: 0.875rem;
             font-variant-numeric: tabular-nums;
         }
 
-        #blog-list p { margin-top: 6px; }
+        @container (min-width: 30rem) {
+            #blog-list a {
+                align-items: baseline;
+                padding-block: 20px;
+            }
+
+            #blog-list:has(time) a {
+                grid-template-columns: 6.5rem minmax(0, 1fr);
+            }
+
+            #blog-list:has(time) :is(h3, p) { grid-column: 2; }
+        }
     </style>
 </head>
 
@@ -207,17 +231,17 @@
     <main>
         <header>
             <div class="cover"></div>
-            <div class="avatar" role="img" aria-label="Domino">多</div>
+            <div class="identity">
+                <div class="avatar" role="img" aria-label="Domino">多</div>
+                <div>
+                    <h1>多米诺 <span lang="en">Domino</span></h1>
+                    <a class="studio" href="https://www.weibazhen.com/" target="_blank" rel="noopener">@尾巴帧工作室</a>
+                </div>
+            </div>
 
-            <h1>多米诺 <span lang="en">Domino</span></h1>
-            <a class="studio" href="https://www.weibazhen.com/" target="_blank" rel="noopener">@尾巴帧工作室</a>
-            <p>Vlogger・<a href="https://dicer.club/" target="_blank" rel="noopener">TRPG 云玩家</a>・铲屎官</p>
+            <p>Vlogger，喜欢摄像和 COC。<br>
+                <a href="https://dicer.club/" target="_blank" rel="noopener">TRPG 云玩家</a>，猫奴兼铲屎官。</p>
             <p lang="fr">"Après moi, le déluge"</p>
-            <ul class="interests">
-                <li>📸 摄像</li>
-                <li>🐱 猫奴</li>
-                <li>🎲 COC</li>
-            </ul>
             <nav aria-label="个人链接">
                 <a href="https://blog.dominoh.com">Blog</a>
                 <a href="https://space.bilibili.com/3596837">Bilibili</a>
@@ -229,7 +253,7 @@
         <section aria-labelledby="updates">
             <div class="section-heading">
                 <h2 id="updates">最近更新</h2>
-                <a href="https://blog.dominoh.com">博客首页 <span aria-hidden="true">→</span></a>
+                <a href="https://blog.dominoh.com">博客首页</a>
             </div>
             <div class="feed-feedback">
                 <p id="feed-status" role="status"></p>
