@@ -75,9 +75,9 @@
             text-underline-offset: 0.2em;
         }
 
-        a:hover, a:focus-visible { color: var(--focus); }
+        a:is(:hover, :focus-visible), button:is(:hover, :focus-visible) { color: var(--focus); }
 
-        a:focus-visible {
+        a:focus-visible, button:focus-visible {
             outline: 3px solid var(--focus);
             outline-offset: 3px;
         }
@@ -137,7 +137,7 @@
             font: italic 1.0625rem/1.6 Georgia, serif;
         }
 
-        .interests, nav, .section-heading {
+        .interests, nav, .section-heading, .feed-feedback {
             display: flex;
             align-items: center;
             flex-wrap: wrap;
@@ -152,9 +152,24 @@
             border-bottom: 2px solid var(--ink);
         }
 
-        #feed-status:not(:empty) {
-            margin-top: 20px;
+        #feed-status:not(:empty), #feed-retry { margin-top: 16px; }
+
+        #feed-status { color: var(--muted); }
+
+        button {
+            padding: 4px 16px;
+            min-height: 44px;
+            border: 1px solid;
+            border-radius: 6px;
+            background: transparent;
+            color: var(--link);
+            font: inherit;
+            cursor: pointer;
+        }
+
+        button[aria-disabled="true"] {
             color: var(--muted);
+            cursor: progress;
         }
 
         #blog-list li + li { border-top: 1px solid var(--rule); }
@@ -223,104 +238,193 @@
                 <h2 id="updates">最近更新</h2>
                 <a href="https://blog.dominoh.com">博客首页 <span aria-hidden="true">→</span></a>
             </div>
-            <p id="feed-status" role="status"></p>
+            <div class="feed-feedback">
+                <p id="feed-status" role="status"></p>
+                <button id="feed-retry" type="button" hidden>重试</button>
+            </div>
             <ol id="blog-list"></ol>
         </section>
     </main>
 
     <script>
-        async function fetchWithTimeout(url, options = {}, timeout = 5000) {
-            const controller = new AbortController();
-            const id = setTimeout(() => controller.abort(), timeout);
-            const response = await fetch(url, {
-                ...options,
-                signal: controller.signal
+        /**
+         * @typedef {`https://${string}` | `http://${string}`} Href
+         * @typedef {{ title: string, href: Href, date?: string, summary?: string }} Post
+         * @typedef {{ kind: 'empty' | 'error' } | { kind: 'ready', posts: readonly [Post, ...Post[]] }} ResultState
+         * @typedef {{ kind: 'idle' } | { kind: 'loading', retrying: boolean } | ResultState} Feed
+         */
+
+        /** @param {unknown} value @returns {value is Record<string, unknown>} */
+        function isRecord(value) {
+            return value !== null && typeof value === 'object' && !Array.isArray(value);
+        }
+
+        /** @param {unknown} value @returns {Href | undefined} */
+        function postHref(value) {
+            if (typeof value !== 'string') return;
+            const link = value.trim();
+            if (!/^https?:\/\/[^/?#\s\\]+(?:[/?#]|$)/i.test(link)) return;
+            try {
+                return /** @type {Href} */ (new URL(link).href);
+            } catch {
+                return;
+            }
+        }
+
+        /** @param {unknown} value */
+        function postDate(value) {
+            if (typeof value !== 'string') return;
+            // Keep the calendar day from Atom or rss2json, even across a UTC midnight.
+            const timestamp = value.trim().replace(' ', 'T');
+            const day = timestamp.split('T', 1)[0];
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(timestamp))) return;
+            const date = new Date(day);
+            if (date.getUTCFullYear() > 0 && date.toISOString().startsWith(day)) return day;
+        }
+
+        const segmenter = typeof Intl.Segmenter === 'function' && new Intl.Segmenter('zh');
+
+        /** @param {unknown} value */
+        function postSummary(value) {
+            if (typeof value !== 'string' || !value.trim()) return;
+            const source = document.createElement('template');
+            source.innerHTML = value;
+            source.content.querySelectorAll('script, style, noscript').forEach(node => node.remove());
+            source.content.querySelectorAll('br, p, div, li, blockquote, pre, h1, h2, h3, h4, h5, h6').forEach(block => {
+                block.before(' ');
+                block.after(' ');
             });
-            clearTimeout(id);
-            return response;
+            const text = source.content.textContent?.trim().replace(/\s+/g, ' ');
+            if (!text) return;
+
+            const parts = segmenter ? segmenter.segment(text) : text;
+            let snippet = '';
+            let count = 0;
+            for (const part of parts) {
+                if (count++ === 60) return snippet + '…';
+                snippet += typeof part === 'string' ? part : part.segment;
+            }
+            return snippet;
+        }
+
+        /** @param {unknown} payload @returns {ResultState} */
+        function parseFeed(payload) {
+            if (!isRecord(payload) || payload.status !== 'ok' || !Array.isArray(payload.items)) {
+                return { kind: 'error' };
+            }
+            if (!payload.items.length) return { kind: 'empty' };
+
+            /** @type {Post[]} */
+            const posts = [];
+            for (const item of payload.items) {
+                if (!isRecord(item) || typeof item.title !== 'string') continue;
+                const title = item.title.trim();
+                const href = postHref(item.link);
+                if (!title || !href) continue;
+                posts.push({
+                    title, href,
+                    date: postDate(item.pubDate),
+                    summary: postSummary(item.description) || postSummary(item.content)
+                });
+                if (posts.length === 10) break;
+            }
+            const [first, ...rest] = posts;
+            return first ? { kind: 'ready', posts: [first, ...rest] } : { kind: 'error' };
+        }
+
+        /** @param {Post} post */
+        function renderPost(post) {
+            const item = document.createElement('li');
+            const link = document.createElement('a');
+            link.href = post.href;
+            link.target = '_blank';
+            link.rel = 'noopener';
+            if (post.date) {
+                const time = document.createElement('time');
+                time.dateTime = post.date;
+                time.textContent = post.date.replace(/-/g, '/');
+                link.append(time);
+            }
+
+            const title = document.createElement('h3');
+            title.textContent = post.title;
+            link.append(title);
+            if (post.summary) {
+                const snippet = document.createElement('p');
+                snippet.textContent = post.summary;
+                link.append(snippet);
+            }
+            item.append(link);
+            return item;
+        }
+
+        const list = /** @type {HTMLOListElement} */ (document.getElementById('blog-list'));
+        const feedStatus = /** @type {HTMLElement} */ (document.getElementById('feed-status'));
+        const retry = /** @type {HTMLButtonElement} */ (document.getElementById('feed-retry'));
+        const blogHome = /** @type {HTMLAnchorElement} */ (document.querySelector('.section-heading a'));
+        const messages = {
+            idle: '', ready: '', loading: '正在读取文章…',
+            empty: '暂时没有文章', error: '暂时无法读取文章'
+        };
+        /** @type {Feed} */
+        let feed = { kind: 'idle' };
+
+        /** @param {Feed} state */
+        function renderFeed(state) {
+            feed = state;
+            const loading = state.kind === 'loading';
+            const showRetry = state.kind === 'error' || (loading && state.retrying);
+            const moveFocus = !showRetry && document.activeElement === retry;
+
+            if (loading) list.setAttribute('aria-busy', 'true');
+            list.replaceChildren(...(state.kind === 'ready' ? state.posts.map(renderPost) : []));
+            if (!loading) list.removeAttribute('aria-busy');
+            feedStatus.textContent = messages[state.kind];
+
+            // Keep the focused button in the tab order until its replacement is ready.
+            retry.hidden = !showRetry;
+            retry.setAttribute('aria-disabled', String(loading));
+            if (moveFocus) (list.querySelector('a') || blogHome).focus();
+        }
+
+        const feedUrl = encodeURIComponent('https://blog.dominoh.com/atom.xml');
+        const sources = [
+            `https://api.rss2json.com/v1/api.json?rss_url=${feedUrl}`,
+            `https://cors-proxy.dominoh.workers.dev/?url=${feedUrl}`
+        ];
+
+        /** @param {string} url @returns {Promise<ResultState>} */
+        async function readSource(url) {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 3000);
+            let data;
+            try {
+                const response = await fetch(url, { signal: controller.signal });
+                if (!response.ok) return { kind: 'error' };
+                data = await response.json();
+            } catch {
+                return { kind: 'error' };
+            } finally {
+                clearTimeout(timeout);
+            }
+            return parseFeed(data);
         }
 
         async function fetchBlog() {
-            const container = /** @type {HTMLOListElement} */ (document.getElementById('blog-list'));
-            const status = document.getElementById('feed-status');
-            status.textContent = '正在读取文章…';
-            const feedUrl = 'https://blog.dominoh.com/atom.xml';
-
-            try {
-                // Strategy 1: Try rss2json (Primary Proxy)
-                let res = await fetchWithTimeout(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feedUrl)}`);
-
-                if (res.ok) {
-                    const data = await res.json();
-                    if (data.status === 'ok') {
-                        status.textContent = '';
-                        renderList(data.items, container);
-                        return; // Success
-                    }
-                }
-                throw new Error("Primary proxy failed");
-
-            } catch (e) {
-                if (e.name === 'AbortError') {
-                    console.warn("Primary proxy timeout");
-                }
-                // Fallback to Strategy 2: Try Cloudflare Workers Proxy
-                try {
-                    const cfRes = await fetchWithTimeout(`https://cors-proxy.dominoh.workers.dev/?url=${encodeURIComponent(feedUrl)}`, {}, 5000);
-                    if (cfRes.ok) {
-                        const cfData = await cfRes.json();
-                        if (cfData.status === 'ok') {
-                            status.textContent = '';
-                            renderList(cfData.items, container);
-                            return; // Success
-                        }
-                    }
-                    throw new Error("Cloudflare Workers proxy failed");
-                } catch {
-                    status.textContent = '暂时无法读取文章';
+            if (feed.kind === 'loading') return;
+            renderFeed({ kind: 'loading', retrying: feed.kind === 'error' });
+            for (const url of sources) {
+                const result = await readSource(url);
+                if (result.kind !== 'error') {
+                    renderFeed(result);
+                    return;
                 }
             }
+            renderFeed({ kind: 'error' });
         }
 
-        /**
-         * @param {{title: string, link: string, pubDate?: string, description?: string, content?: string}[]} items
-         * @param {HTMLOListElement} container
-         */
-        function renderList(items, container) {
-            container.replaceChildren();
-            for (const post of items.slice(0, 10)) {
-                const item = document.createElement('li');
-                const link = document.createElement('a');
-                link.href = post.link;
-                link.target = '_blank';
-                link.rel = 'noopener';
-
-                const date = new Date(post.pubDate || '');
-                if (!Number.isNaN(date.getTime())) {
-                    const time = document.createElement('time');
-                    time.dateTime = date.toISOString().slice(0, 10);
-                    time.textContent = time.dateTime.replace(/-/g, '/');
-                    link.append(time);
-                }
-
-                const title = document.createElement('h3');
-                title.textContent = post.title;
-                link.append(title);
-
-                const source = document.createElement('template');
-                source.innerHTML = post.description || post.content || '';
-                const summary = source.content.textContent.trim();
-                if (summary) {
-                    const snippet = document.createElement('p');
-                    snippet.textContent = summary.length > 60 ? summary.slice(0, 60) + '…' : summary;
-                    link.append(snippet);
-                }
-                item.append(link);
-                container.append(item);
-            }
-        }
-
-        window.addEventListener('load', fetchBlog);
+        retry.addEventListener('click', fetchBlog);
+        fetchBlog();
     </script>
 </body>
 
