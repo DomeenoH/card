@@ -19,6 +19,7 @@
             --focus: #9a3f27;
             --rule: #d9d9ce;
             --serif: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+            scroll-padding-block: 6px; /* Focus outline plus offset. */
         }
 
         * { box-sizing: border-box; }
@@ -145,6 +146,15 @@
 
         #feed-status { color: var(--muted); }
 
+        .visually-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: clip;
+            white-space: nowrap;
+            clip-path: inset(50%);
+        }
+
         button {
             padding: 4px 16px;
             min-height: 44px;
@@ -161,6 +171,7 @@
             cursor: progress;
         }
 
+        #blog-list:empty:not([aria-busy]) { display: none; }
         #blog-list li + li { border-top: 1px solid var(--rule); }
 
         #blog-list a {
@@ -265,6 +276,8 @@
         }
 
         const segmenter = typeof Intl.Segmenter === 'function' && new Intl.Segmenter('zh');
+        // Test for content without stripping joiners from words or emoji.
+        const visibleText = /[^\s\p{Cc}\p{Default_Ignorable_Code_Point}]/u;
 
         /** @param {unknown} value */
         function postSummary(value) {
@@ -277,7 +290,7 @@
                 block.after(' ');
             });
             const text = source.content.textContent?.trim().replace(/\s+/g, ' ');
-            if (!text) return;
+            if (!text || !visibleText.test(text)) return;
 
             const parts = segmenter ? segmenter.segment(text) : text;
             let snippet = '';
@@ -302,7 +315,7 @@
                 if (!isRecord(item) || typeof item.title !== 'string') continue;
                 const title = item.title.trim();
                 const href = postHref(item.link);
-                if (!title || !href) continue;
+                if (!visibleText.test(title) || !href) continue;
                 posts.push({
                     title, href,
                     date: postDate(item.pubDate),
@@ -314,8 +327,8 @@
             return first ? { kind: 'ready', posts: [first, ...rest] } : { kind: 'error' };
         }
 
-        /** @param {Post} post */
-        function renderPost(post) {
+        /** @param {Post} post @param {number} index */
+        function renderPost(post, index) {
             const item = document.createElement('li');
             const link = document.createElement('a');
             link.href = post.href;
@@ -329,7 +342,9 @@
             }
 
             const title = document.createElement('h3');
+            title.id = `post-title-${index}`;
             title.textContent = post.title;
+            link.setAttribute('aria-labelledby', title.id);
             link.append(title);
             if (post.summary) {
                 const snippet = document.createElement('p');
@@ -345,7 +360,7 @@
         const retry = /** @type {HTMLButtonElement} */ (document.getElementById('feed-retry'));
         const blogHome = /** @type {HTMLAnchorElement} */ (document.querySelector('.section-heading a'));
         const messages = {
-            idle: '', ready: '', loading: '正在读取文章…',
+            idle: '', loading: '正在读取文章…',
             empty: '暂时没有文章', error: '暂时无法读取文章'
         };
         /** @type {Feed} */
@@ -361,7 +376,10 @@
             if (loading) list.setAttribute('aria-busy', 'true');
             list.replaceChildren(...(state.kind === 'ready' ? state.posts.map(renderPost) : []));
             if (!loading) list.removeAttribute('aria-busy');
-            feedStatus.textContent = messages[state.kind];
+            feedStatus.classList.toggle('visually-hidden', state.kind === 'ready');
+            feedStatus.textContent = state.kind === 'ready'
+                ? `已加载 ${state.posts.length} 篇文章`
+                : messages[state.kind];
 
             // Keep the focused button in the tab order until its replacement is ready.
             retry.hidden = !showRetry;
@@ -405,6 +423,15 @@
             renderFeed({ kind: 'error' });
         }
 
+        // WebKit scrolls after focusin and can center a tall link midway through its title.
+        list.addEventListener('focusin', ({ target }) => {
+            if (!(target instanceof HTMLAnchorElement)) return;
+            requestAnimationFrame(() => {
+                if (target.matches(':focus-visible') && target.offsetHeight > window.innerHeight) {
+                    target.scrollIntoView({ block: 'start' });
+                }
+            });
+        });
         retry.addEventListener('click', fetchBlog);
         fetchBlog();
     </script>
