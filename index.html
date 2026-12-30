@@ -91,11 +91,10 @@
         }
 
         .cover {
-            position: relative;
             width: 100%;
             aspect-ratio: 5 / 2;
             max-height: 160px;
-            background: var(--rule);
+            background: var(--rule) url("https://b2.domeenoh.eu.org/9b7b1bdd516d919efaedc537fb3a43a9.jpg") center / cover no-repeat;
         }
 
         .avatar {
@@ -112,24 +111,14 @@
             font: bold 32px/1 var(--serif);
         }
 
-        img {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            border-radius: inherit;
-        }
-
-        /* With scripting off, keep a failed image's icon and alt text off the fallback. */
-        img::before {
-            content: "";
-            display: block;
-            height: 100%;
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            .avatar img { display: none; }
+        @media (prefers-reduced-motion: no-preference) {
+            .avatar::after {
+                content: "";
+                position: absolute;
+                inset: 0;
+                border-radius: inherit;
+                background: url("https://b2.domeenoh.eu.org/94ffa647b94bba139974159172af23f7.gif") center / cover no-repeat;
+            }
         }
 
         p[lang="fr"] {
@@ -206,15 +195,8 @@
 <body>
     <main>
         <header>
-            <div class="cover">
-                <img src="https://b2.domeenoh.eu.org/9b7b1bdd516d919efaedc537fb3a43a9.jpg"
-                     alt="" onerror="this.hidden = true">
-            </div>
-            <div class="avatar">
-                <span aria-hidden="true">多</span>
-                <img src="https://b2.domeenoh.eu.org/94ffa647b94bba139974159172af23f7.gif"
-                     alt="Domino" onerror="this.hidden = true">
-            </div>
+            <div class="cover"></div>
+            <div class="avatar" role="img" aria-label="Domino">多</div>
 
             <h1>多米诺 <span lang="en">Domino</span></h1>
             <a class="studio" href="https://www.weibazhen.com/" target="_blank" rel="noopener">@尾巴帧工作室</a>

@@ -1,6 +1,6 @@
 # Domino 个人主页重建验收
 
-**measured · T5 完成，仍有一处显示缺陷。** WebKit 在禁用 JavaScript 且两张图片都返回 404 时，会在封面和头像中央显示破图图标，遮住头像的「多」。同一页面的 7 个静态链接仍可用。复现方法见下文，修复列为 T6。
+**measured · T6 已修复 T5 发现的图片占位问题。** WebKit 和 Chrome 在禁用 JavaScript 且两张图片都返回 404 时，封面底色和头像的「多」均清晰可见。7 个静态链接均可打开。下方保留 T5 验收记录，T6 复测结果见文末。
 
 ## 重建前后
 
@@ -8,7 +8,7 @@
 - **measured** · `1fd4b7a` 将资料和最近更新放进同一页的自然滚动区域，去掉远程字体、图标脚本、自绘光标和离线样例文章。窄屏先展示资料，宽屏左右分栏。博客首页入口始终可见。
 - **measured** · `f64e9b5` 增加空列表提示和失败重试，读取文章无需等待图片加载。混合输入按原顺序保留前 10 篇有效文章，缺失日期和摘要时省略相应内容。
 
-## 本地验收记录
+## T5 本地验收记录
 
 **measured** · 本地 HTTP 入口与 `git show f64e9b5:index.html` 逐字节一致。Playwright CLI 0.1.27 驱动 Chrome 159 和 WebKit 27.2。路由拦截所有外部请求，用本地图片、模拟订阅和回环延迟服务测试。下表每行均为本轮实测，次数按每个引擎分别统计。
 
@@ -23,42 +23,28 @@
 | 重试 | 连按不会重复请求，恢复后焦点合理 | 通过。Enter、空格、主动移焦、模拟触摸均走完首轮失败、重试失败、再次恢复。键盘焦点按结果落到首篇或博客首页，主动移走后不抢回 |
 | 超时 | 响应体和响应头卡住时都能退出加载 | 通过。主源卡在响应体，备用卡在响应头，Chrome 共 6,022 ms，WebKit 共 6,010 ms。两者都清除忙状态并显示重试。禁用 Intl.Segmenter 后，备用成功时摘要末尾保留完整 🌱… |
 
-## T6 复现和通过条件
+## T6 图片回归
 
-**measured** · 在 320×640 视口下，两张图均返回 404，分别启用和禁用脚本。比较顶部 190 px，Chrome 图像一致，WebKit 不一致。用 Pillow 比较 WebKit 截图，封面和头像中央各取 16×16 px，分别有 240 和 256 个像素变化。下方 y=190 至 439 的资料区域没有像素变化。
+**measured · 修复前** · 在 320×640 视口下，两张图均返回 404，分别启用和禁用脚本。比较顶部 190 px，Chrome 图像一致，WebKit 不一致。用 Pillow 比较 WebKit 截图，封面和头像中央各取 16×16 px，分别有 240 和 256 个像素变化。下方 y=190 至 439 的资料区域没有像素变化。
 
-**inferred** · 禁用脚本后 `onerror` 无法隐藏失败的图片。现有 `img::before` 在该 WebKit 版本没有遮住浏览器绘制的破图标记。修复后两引擎都应显示干净的封面占位和「多」，同时保留正常图片、减弱动态行为与 7 个静态入口。
+**measured · 定位** · WebKit 27.2 在启用脚本时仅移除 `onerror`，就能重现禁用脚本时的截图。禁用脚本后用 CSS 隐藏失败的 `img`，截图恢复正常。原有的 `img::before` 未遮住破图标记。
 
-在仓库根目录运行以下命令，服务仅公开当前入口。另开终端，在打印出的临时目录中分别用 Chrome 和 WebKit 的 Playwright CLI 空白会话执行 `playwright-cli --raw run-code --filename=compare.js`。两个引擎均返回 `sameTop: true` 且占位清晰才通过。
+**measured · 修复后** · 封面和头像改用原地址作为 CSS 背景。WebKit 27.2 和 Chrome 159 在双图 404 时，开启和禁用脚本的顶部 190 px 都与修复前正常占位逐像素一致。分别缺图、正常加载本地 JPEG/GIF 和减弱动态均通过。减弱动态时只请求封面，头像显示「多」。两个引擎各通过 42 组布局。禁用脚本时，正常和缺图两种情况均可用 Enter 打开 7 个静态链接（5 个同页、2 个新页）。
+
+在仓库根目录启动仅含首页的服务。
 
 ```sh
 D=$(mktemp -d)
-mkdir "$D/site"
-ln -s "$PWD/index.html" "$D/site/index.html"
-awk '/^```js$/{copy=1;next} /^```$/{copy=0} copy' NOTES.md > "$D/compare.js"
-printf '%s\n' "$D"
-python3 -m http.server 59214 --bind 127.0.0.1 --directory "$D/site"
+ln -s "$PWD/index.html" "$D/index.html"
+python3 -m http.server 59214 --bind 127.0.0.1 --directory "$D"
 ```
 
-```js
-async page => {
-  const home = 'http://127.0.0.1:59214/'
-  const browser = page.context().browser()
-  const shots = []
-  for (const javaScriptEnabled of [true, false]) {
-    const ctx = await browser.newContext({javaScriptEnabled, viewport:{width:320,height:640}})
-    try {
-      await ctx.route('**/*', r => r.request().url() === home
-        ? r.continue() : r.fulfill({status:404,body:''}))
-      const p = await ctx.newPage()
-      p.setDefaultTimeout(3000)
-      await p.goto(home)
-      if (await p.locator('a').count() !== 7) throw Error('static links')
-      shots.push(await p.screenshot({clip:{x:0,y:0,width:320,height:190}}))
-    } finally { await ctx.close() }
-  }
-  return {browser:browser.browserType().name(), sameTop:shots[0].equals(shots[1])}
-}
+另开终端，在仓库根目录分别用 WebKit 和 Chrome 的 Playwright CLI 空白会话运行 [图片回归测试](tests/image-fallback.js)。测试用本地响应替代所有外部请求。
+
+```sh
+playwright-cli --raw run-code --filename=tests/image-fallback.js
 ```
+
+**measured · 测试结果** · WebKit 在 `f64e9b5` 报 `404 rendering changes when JavaScript is disabled`。修复后两个引擎均返回 `sameTop: true`、`images: "pass"`、`reducedMotion: "pass"`。
 
 **measured · 范围** · 本轮没有访问线上订阅、外链终点或生产数据。未测真实设备、读屏软件、Firefox 或 Safari 应用。上述 WebKit 结果限于本机 Playwright 构建。
