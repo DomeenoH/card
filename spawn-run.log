@@ -1,0 +1,18 @@
+[spawn-mac] 2026-12-31 02:17:11 start dir=/Volumes/drive/card-home max_iter=5 max_min=360
+[spawn-mac] 2026-12-31 02:17:12 iteration 1 (open tasks: 5) log: /Volumes/drive/card-home/.spawn-mac/logs/iter-001.log
+[spawn-mac] iteration 1 done (rc=0)
+[spawn-mac] 2026-12-31 02:25:05 iteration 2 (open tasks: 4) log: /Volumes/drive/card-home/.spawn-mac/logs/iter-002.log
+[spawn-mac] iteration 2 done (rc=0)
+[spawn-mac] 2026-12-31 02:32:00 iteration 3 (open tasks: 3) log: /Volumes/drive/card-home/.spawn-mac/logs/iter-003.log
+[spawn-mac] iteration 3 done (rc=0)
+[spawn-mac] 2026-12-31 02:41:35 iteration 4 (open tasks: 2) log: /Volumes/drive/card-home/.spawn-mac/logs/iter-004.log
+[spawn-mac] iteration 4 done (rc=0)
+[spawn-mac] 2026-12-31 02:50:18 iteration 5 (open tasks: 1) log: /Volumes/drive/card-home/.spawn-mac/logs/iter-005.log
+[spawn-mac] iteration 5 done (rc=0)
+spawn-mac summary 2026-12-31 02:58:44
+reason: max-iterations
+iterations run: 5
+tasks done: 5, still open: 1
+questions file: /Volumes/drive/card-home/QUESTIONS.md
+logs: /Volumes/drive/card-home/.spawn-mac/logs/
+not merged, not pushed, not deployed — human reviews the branch

@@ -1,0 +1,12 @@
+[spawn-mac] 2026-12-31 03:18:22 start dir=/Volumes/drive/card-home max_iter=6 max_min=360
+[spawn-mac] 2026-12-31 03:18:22 iteration 1 (open tasks: 3) log: /Volumes/drive/card-home/.spawn-mac/logs/iter-001.log
+[spawn-mac] iteration 1 made no file progress (rc=1, streak 1/2)
+[spawn-mac] 2026-12-31 03:18:30 iteration 2 (open tasks: 3) log: /Volumes/drive/card-home/.spawn-mac/logs/iter-002.log
+[spawn-mac] iteration 2 made no file progress (rc=1, streak 2/2)
+spawn-mac summary 2026-12-31 03:18:36
+reason: no-progress
+iterations run: 2
+tasks done: 5, still open: 3
+questions file: /Volumes/drive/card-home/QUESTIONS.md
+logs: /Volumes/drive/card-home/.spawn-mac/logs/
+not merged, not pushed, not deployed — human reviews the branch

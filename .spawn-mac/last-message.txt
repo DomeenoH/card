@@ -1,0 +1,48 @@
+**Goal — measured:** Restore Domino’s original 3D card style from `master` while retaining the rebuilt homepage.
+
+**Smallest change — measured:** Update the presentation and pointer interaction in `index.html`, reuse the existing page structure, and add a dedicated regression test.
+
+## T9 completed
+
+**Measured** — Committed locally as `156fadb` on `feat/rebuild-20261231`.
+
+- Restored the 1000 px perspective, rounded translucent card, layered shadow, and two-axis mouse-driven rotation.
+- Preserved the rebuilt mobile layout, natural page scrolling, identity, all seven static links, and existing feed logic.
+- Fixed links moving away from the pointer during rotation and card clipping when a long feed finishes loading.
+- Disabled tilt for narrow screens, simulated touch devices, and reduced-motion preferences.
+
+### Screenshots
+
+**Measured** — Captured locally using the existing images and simulated article data.
+
+| View | Screenshot |
+|---|---|
+| Before restoration | [Desktop baseline](output/playwright/t9/before.png) |
+| Restored card | [Desktop resting state](output/playwright/t9/desktop.png) |
+| 3D interaction | [Desktop tilted state](output/playwright/t9/desktop-tilt.png) |
+| Mobile | [390 × 844](output/playwright/t9/mobile.png) |
+| Compact mobile | [320 × 640](output/playwright/t9/compact.png) |
+
+### Verification
+
+**Measured** — All checks passed.
+
+| Check | Chrome 159 | WebKit 27.2 |
+|---|---:|---:|
+| Repository regression tests | 4/4 | 4/4 |
+| Responsive layout and font-size cases | 80/80 | 80/80 |
+| Desktop tilt and long-feed cases | 24/24 | 24/24 |
+| Static link click targets | 7/7 | 7/7 |
+| Screenshot checks | 9/9 | 9/9 |
+
+**Measured** — HTML validation, JavaScript syntax checks, strict TypeScript checking, and `git diff --check` also passed. Physical devices, live feeds, and external link destinations remain unverified.
+
+## Iteration closeout
+
+**Measured** — All three mandatory bookkeeping steps are complete.
+
+- [x] Checked off T9 in `TASKS.md`.
+- [x] Rewrote `STATE.md` with the results and exact next-session instructions.
+- [x] Appended one timestamped line to `LOG.md`.
+
+**The task queue is now empty.** No unanswered questions remain. Screenshots are saved locally, both browser sessions and the local server are closed, and no merge, push, deployment, or production-data access occurred.

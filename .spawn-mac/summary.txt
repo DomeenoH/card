@@ -1,0 +1,7 @@
+spawn-mac summary 2026-12-31 09:52:11
+reason: tasks-done
+iterations run: 1
+tasks done: 9, still open: 0
+questions file: /Volumes/drive/card-home/QUESTIONS.md
+logs: /Volumes/drive/card-home/.spawn-mac/logs/
+not merged, not pushed, not deployed — human reviews the branch
