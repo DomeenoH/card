@@ -13,6 +13,7 @@
     <style>
         :root {
             --paper: #faf8f3;
+            --cover: url("https://b2.domeenoh.eu.org/9b7b1bdd516d919efaedc537fb3a43a9.jpg");
             --ink: #242722;
             --muted: #565e58;
             --link: #235f54;
@@ -24,31 +25,81 @@
 
         * { box-sizing: border-box; }
 
+        html::before {
+            content: "";
+            position: fixed;
+            z-index: -1;
+            inset: -32px;
+            background: linear-gradient(#e7eff580, #e7eff5b3), #c3d1dc var(--cover) center / cover;
+            filter: blur(24px);
+        }
+
         body {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            place-items: start center;
+            min-height: 100svh;
             margin: 0;
-            padding: clamp(16px, 4vw, 56px) clamp(16px, 4vw, 48px);
-            background: var(--paper);
+            padding: clamp(12px, 4vw, 40px) clamp(8px, 2vw, 24px);
+            perspective: 1000px;
             color: var(--ink);
             font: 1rem/1.625 system-ui, sans-serif;
             overflow-wrap: anywhere;
         }
 
         main {
+            --radius: 20px;
+            --inset: clamp(16px, 4vw, 24px);
             display: grid;
-            gap: 24px;
-            max-width: 640px;
-            margin-inline: auto;
-            align-items: start;
+            gap: 20px;
+            width: 100%;
+            max-width: 672px;
+            background: rgb(255 255 255 / 86%);
+            border-radius: var(--radius);
+            box-shadow:
+                0 25px 50px -12px rgb(20 37 56 / 25%),
+                0 0 0 1px rgb(255 255 255 / 55%),
+                inset 0 1px 0 white;
+            transform-style: preserve-3d;
         }
 
         main > * { min-width: 0; }
 
+        header {
+            padding-bottom: 16px;
+            background: rgb(250 248 243 / 72%);
+            border-radius: var(--radius) var(--radius) 0 0;
+            border-bottom: 1px solid var(--rule);
+        }
+
+        header > :not(.cover) { margin-inline: var(--inset); }
+        section { margin: 0 var(--inset) var(--inset); }
+
         @media (min-width: 960px) {
-            main {
-                max-width: 1056px;
-                grid-template-columns: 320px minmax(0, 1fr);
-                gap: 56px;
+            body {
+                align-items: center;
+                padding: 64px clamp(32px, 50vw - 448px, 64px);
             }
+
+            main {
+                --radius: 24px;
+                max-width: 960px;
+                grid-template-columns: 38% minmax(0, 1fr);
+                gap: 0;
+            }
+
+            header {
+                padding-bottom: var(--inset);
+                border-radius: var(--radius) 0 0 var(--radius);
+                border-bottom: 0;
+                border-right: 1px solid var(--rule);
+            }
+
+            section { margin: 24px 32px; }
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+            main { transition: transform 0.4s cubic-bezier(0.19, 1, 0.22, 1); }
         }
 
         h1, h2, h3, p, ol { margin: 0; }
@@ -94,9 +145,18 @@
 
         .cover {
             width: 100%;
+            border-radius: var(--radius) var(--radius) 0 0;
             aspect-ratio: 5 / 2;
             max-height: 160px;
-            background: var(--rule) url("https://b2.domeenoh.eu.org/9b7b1bdd516d919efaedc537fb3a43a9.jpg") center / cover no-repeat;
+            background: var(--rule) var(--cover) center / cover no-repeat;
+        }
+
+        @media (min-width: 960px) {
+            .cover {
+                border-top-right-radius: 0;
+                aspect-ratio: 5 / 3;
+                max-height: none;
+            }
         }
 
         .identity, nav, .section-heading, .feed-feedback {
@@ -458,6 +518,40 @@
         });
         retry.addEventListener('click', fetchBlog);
         fetchBlog();
+
+        const card = /** @type {HTMLElement} */ (document.querySelector('main'));
+        const canTilt = matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+
+        function resetCard() {
+            card.style.removeProperty('transform');
+        }
+
+        /** @param {PointerEvent} event */
+        function tiltCard(event) {
+            if (!canTilt.matches || event.pointerType !== 'mouse') return;
+            // Hold a link or button under the pointer, even mid-transition.
+            if (event.target instanceof Element && event.target.closest('a, button')) {
+                if (card.getAnimations().length) card.style.transform = getComputedStyle(card).transform;
+                return;
+            }
+            // Keep the near corners inside the page as the feed grows taller.
+            const scale = Math.min(1, 800 / card.offsetHeight);
+            const yaw = Math.max(-8, Math.min(8, (event.clientX - innerWidth / 2) / 60)) * scale;
+            const pitch = Math.max(-5, Math.min(5, (innerHeight / 2 - event.clientY) / 60)) * scale ** 2;
+            card.style.transform = `rotateY(${yaw}deg) rotateX(${pitch}deg)`;
+        }
+
+        document.addEventListener('pointermove', tiltCard);
+        document.addEventListener('pointerleave', resetCard);
+        document.addEventListener('keydown', resetCard);
+        window.addEventListener('blur', resetCard);
+        window.addEventListener('resize', resetCard);
+        canTilt.addEventListener('change', resetCard);
+        new ResizeObserver(() => {
+            // An angle for the loading state can clip a newly loaded long list.
+            resetCard();
+            card.getAnimations().forEach(animation => animation.cancel());
+        }).observe(card);
     </script>
 </body>
 
